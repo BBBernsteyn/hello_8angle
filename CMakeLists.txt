@@ -41,11 +41,13 @@ if (TARGET tinyusb_device)
             )
 
     # pull in common dependencies
-    target_link_libraries(hello_8angle pico_stdlib)
+    target_link_libraries(hello_8angle pico_stdlib hardware_i2c)
 
     # enable usb output, disable uart output
     pico_enable_stdio_usb(hello_8angle 1)
     pico_enable_stdio_uart(hello_8angle 0)
+
+    target_sources(hello_8angle PRIVATE unit_8angle.c)
 
     # create map/bin/hex/uf2 file etc.
     pico_add_extra_outputs(hello_8angle)
