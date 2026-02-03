@@ -8,12 +8,13 @@ The Unit 8Angle is an input module featuring 8 adjustable potentiometers, a togg
 
 ## Features
 
-This library provides:
-
 - **Analog Input Reading**: Read potentiometer values in 8-bit (0-255) or 12-bit (0-4095) resolution
 - **Normalized Values**: Corrects hardware quirks where potentiometers don't reach documented maximum values
+- **Bulk Operations**: Read all potentiometers or set all LEDs efficiently
 - **Switch State**: Read the digital toggle switch state
 - **RGB LED Control**: Set individual LED colors with brightness control
+- **Device Management**: Read firmware version and change I2C address
+- **Error Handling**: All functions return status codes
 
 ## Hardware Observations
 
@@ -27,24 +28,42 @@ The `unit_8angle_get_analog_input_*` functions normalize and reverse these value
 
 ## API Reference
 
+### Status Codes
+
+All functions return a status code:
+
+```c
+typedef enum {
+    UNIT_8ANGLE_OK = 0,
+    UNIT_8ANGLE_I2C_ERROR,
+    UNIT_8ANGLE_INVALID_INDEX,
+    UNIT_8ANGLE_NOT_INITIALIZED
+} unit_8angle_status_t;
+```
+
+### Initialization
+
+```c
+unit_8angle_status_t unit_8angle_init(i2c_inst_t *i2c, uint sda_pin, uint scl_pin, uint baudrate);
+bool unit_8angle_is_initialized(void);
+```
+
 ### Reading Potentiometers
 
 ```c
-// Normalized 12-bit value (0-4095), corrected and inverted
-uint16_t unit_8angle_get_analog_input_12bits(uint8_t index);
+// Single read (normalized values)
+unit_8angle_status_t unit_8angle_get_analog_input_12bits(uint8_t index, uint16_t *value);
+unit_8angle_status_t unit_8angle_get_analog_input_8bits(uint8_t index, uint8_t *value);
 
-// Normalized 8-bit value (0-255), corrected and inverted
-uint8_t unit_8angle_get_analog_input_8bits(uint8_t index);
-
-// Raw values (uncorrected)
-uint16_t _unit_8angle_get_analog_input_12bits(uint8_t index);
-uint8_t _unit_8angle_get_analog_input_8bits(uint8_t index);
+// Bulk read all 8 potentiometers
+unit_8angle_status_t unit_8angle_get_all_analog_inputs_12bits(uint16_t values[8]);
+unit_8angle_status_t unit_8angle_get_all_analog_inputs_8bits(uint8_t values[8]);
 ```
 
 ### Reading the Switch
 
 ```c
-bool unit_8angle_get_switch_enabled(void);
+unit_8angle_status_t unit_8angle_get_switch_enabled(bool *enabled);
 ```
 
 ### Controlling LEDs
@@ -57,17 +76,44 @@ typedef struct Unit8angleLedParams {
     uint8_t brightness;
 } Unit8angleLedParams;
 
-void unit_8angle_set_led_color(uint8_t index, Unit8angleLedParams led_params);
-void unit_8angle_reset_led_color(uint8_t index);
+unit_8angle_status_t unit_8angle_set_led_color(uint8_t index, Unit8angleLedParams led_params);
+unit_8angle_status_t unit_8angle_reset_led_color(uint8_t index);
+unit_8angle_status_t unit_8angle_set_all_leds(Unit8angleLedParams led_params);
+unit_8angle_status_t unit_8angle_reset_all_leds(void);
 ```
 
-**LED indices**: 0-8 (9 LEDs total, one per potentiometer plus one extra)
+**LED indices**: 0-7 correspond to each potentiometer, 8 is the center LED.
+
+#### LED Helper Macros
+
+```c
+UNIT_8ANGLE_LED(red, green, blue, brightness)
+UNIT_8ANGLE_LED_OFF
+UNIT_8ANGLE_LED_RED(brightness)
+UNIT_8ANGLE_LED_GREEN(brightness)
+UNIT_8ANGLE_LED_BLUE(brightness)
+UNIT_8ANGLE_LED_WHITE(brightness)
+```
+
+### Device Information
+
+```c
+unit_8angle_status_t unit_8angle_get_firmware_version(uint8_t *version);
+```
+
+### I2C Address Management
+
+```c
+unit_8angle_status_t unit_8angle_change_i2c_address(uint8_t new_addr);
+void unit_8angle_set_device_address(uint8_t addr);
+uint8_t unit_8angle_get_device_address(void);
+```
 
 ### Low-level I2C
 
 ```c
-void unit_8angle_read(uint8_t reg, uint8_t *buffer, uint8_t length);
-void unit_8angle_write(uint8_t reg, uint8_t *buffer, uint8_t length);
+unit_8angle_status_t unit_8angle_read(uint8_t reg, uint8_t *buffer, uint8_t length);
+unit_8angle_status_t unit_8angle_write(uint8_t reg, const uint8_t *buffer, uint8_t length);
 ```
 
 ## Usage Example
@@ -79,23 +125,21 @@ void unit_8angle_write(uint8_t reg, uint8_t *buffer, uint8_t length);
 int main() {
     stdio_init_all();
 
-    // Initialize I2C
-    i2c_init(i2c_default, 200 * 1000);
-    gpio_set_function(PICO_DEFAULT_I2C_SDA_PIN, GPIO_FUNC_I2C);
-    gpio_set_function(PICO_DEFAULT_I2C_SCL_PIN, GPIO_FUNC_I2C);
+    unit_8angle_status_t status = unit_8angle_init(
+        i2c_default,
+        PICO_DEFAULT_I2C_SDA_PIN,
+        PICO_DEFAULT_I2C_SCL_PIN,
+        100 * 1000
+    );
+
+    if (status != UNIT_8ANGLE_OK) {
+        return 1;
+    }
 
     while (true) {
-        // Read first potentiometer
-        uint8_t value = unit_8angle_get_analog_input_8bits(0);
-
-        // Set LED color based on potentiometer
-        Unit8angleLedParams led = {
-            .red = value,
-            .green = 0,
-            .blue = 255 - value,
-            .brightness = 50
-        };
-        unit_8angle_set_led_color(0, led);
+        uint8_t value;
+        unit_8angle_get_analog_input_8bits(0, &value);
+        unit_8angle_set_led_color(0, UNIT_8ANGLE_LED(value, 0, 255 - value, 50));
     }
 }
 ```
