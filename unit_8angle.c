@@ -35,13 +35,22 @@ unit_8angle_status_t unit_8angle_read(uint8_t reg, uint8_t *buffer, uint8_t leng
         return UNIT_8ANGLE_NOT_INITIALIZED;
     }
 
+    absolute_time_t timeout = make_timeout_time_us(UNIT_8ANGLE_I2C_TIMEOUT_US);
+
     uint8_t reg_buf = reg;
-    int ret = i2c_write_blocking(unit_8angle_i2c, unit_8angle_addr, &reg_buf, 1, false);
+    int ret = i2c_write_blocking_until(unit_8angle_i2c, unit_8angle_addr, &reg_buf, 1, false, timeout);
+    if (ret == PICO_ERROR_TIMEOUT) {
+        return UNIT_8ANGLE_I2C_TIMEOUT;
+    }
     if (ret < 0) {
         return UNIT_8ANGLE_I2C_ERROR;
     }
 
-    ret = i2c_read_blocking(unit_8angle_i2c, unit_8angle_addr, buffer, length, false);
+    timeout = make_timeout_time_us(UNIT_8ANGLE_I2C_TIMEOUT_US);
+    ret = i2c_read_blocking_until(unit_8angle_i2c, unit_8angle_addr, buffer, length, false, timeout);
+    if (ret == PICO_ERROR_TIMEOUT) {
+        return UNIT_8ANGLE_I2C_TIMEOUT;
+    }
     if (ret < 0) {
         return UNIT_8ANGLE_I2C_ERROR;
     }
@@ -55,18 +64,25 @@ unit_8angle_status_t unit_8angle_write(uint8_t reg, const uint8_t *buffer, uint8
         return UNIT_8ANGLE_NOT_INITIALIZED;
     }
 
+    absolute_time_t timeout = make_timeout_time_us(UNIT_8ANGLE_I2C_TIMEOUT_US);
+
     uint8_t reg_buf = reg;
-    int ret = i2c_write_blocking(unit_8angle_i2c, unit_8angle_addr, &reg_buf, 1, true);
+    int ret = i2c_write_blocking_until(unit_8angle_i2c, unit_8angle_addr, &reg_buf, 1, true, timeout);
+    if (ret == PICO_ERROR_TIMEOUT) {
+        return UNIT_8ANGLE_I2C_TIMEOUT;
+    }
     if (ret < 0) {
         return UNIT_8ANGLE_I2C_ERROR;
     }
 
-    ret = i2c_write_blocking(unit_8angle_i2c, unit_8angle_addr, buffer, length, false);
+    timeout = make_timeout_time_us(UNIT_8ANGLE_I2C_TIMEOUT_US);
+    ret = i2c_write_blocking_until(unit_8angle_i2c, unit_8angle_addr, buffer, length, false, timeout);
+    if (ret == PICO_ERROR_TIMEOUT) {
+        return UNIT_8ANGLE_I2C_TIMEOUT;
+    }
     if (ret < 0) {
         return UNIT_8ANGLE_I2C_ERROR;
     }
-
-    sleep_us(I2C_WIND_DOWN_US);
 
     return UNIT_8ANGLE_OK;
 }

@@ -36,6 +36,7 @@ All functions return a status code:
 typedef enum {
     UNIT_8ANGLE_OK = 0,
     UNIT_8ANGLE_I2C_ERROR,
+    UNIT_8ANGLE_I2C_TIMEOUT,
     UNIT_8ANGLE_INVALID_INDEX,
     UNIT_8ANGLE_NOT_INITIALIZED
 } unit_8angle_status_t;

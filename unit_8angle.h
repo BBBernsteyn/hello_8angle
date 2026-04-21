@@ -24,12 +24,14 @@
 #define MAX_POT_VALUE_8BIT 254
 #define MAX_DOC_VALUE_8BIT 255
 
-#define I2C_WIND_DOWN_US 500
+// I2C timeout in microseconds
+#define UNIT_8ANGLE_I2C_TIMEOUT_US 10000
 
 // Status codes
 typedef enum {
     UNIT_8ANGLE_OK = 0,
     UNIT_8ANGLE_I2C_ERROR,
+    UNIT_8ANGLE_I2C_TIMEOUT,
     UNIT_8ANGLE_INVALID_INDEX,
     UNIT_8ANGLE_NOT_INITIALIZED
 } unit_8angle_status_t;

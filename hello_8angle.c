@@ -2,6 +2,7 @@
 #include "pico/stdlib.h"
 #include "inttypes.h"
 #include "unit_8angle.h"
+#include "hardware/watchdog.h"
 
 int main()
 {
@@ -25,7 +26,10 @@ int main()
     if (status != UNIT_8ANGLE_OK)
     {
         printf("Failed to initialize 8angle: %d\n", status);
-        return 1;
+
+        // software reset
+        watchdog_enable(1, 1);
+        while(1);
     }
     else
     {
@@ -40,6 +44,10 @@ int main()
     else
     {
         printf("Failed to communicate with 8angle!\n");
+
+        // software reset
+        watchdog_enable(1, 1);
+        while(1);
     }
 
     while (true)
@@ -69,6 +77,8 @@ int main()
             uint8_t offset = switch_enabled ? 4 : 0;
             unit_8angle_set_led_color(offset + i, led_params);
         }
+
+        sleep_ms(100);
 
         /*
         for (uint8_t i = 0; i < 8; i++)
