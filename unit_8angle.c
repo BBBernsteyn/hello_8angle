@@ -6,6 +6,33 @@ static i2c_inst_t *unit_8angle_i2c = NULL;
 static uint8_t unit_8angle_addr = UNIT_8ANGLE_I2C_ADDR;
 static bool unit_8angle_initialized = false;
 
+// Power control state (UNIT_PIN_INVALID = not configured)
+#define UNIT_PIN_INVALID 0xFF
+static uint unit_8angle_power_pin = UNIT_PIN_INVALID;
+
+void unit_8angle_power_ctrl_init(uint gpio_pin)
+{
+    unit_8angle_power_pin = gpio_pin;
+    gpio_init(gpio_pin);
+    gpio_set_dir(gpio_pin, GPIO_OUT);
+    gpio_put(gpio_pin, 1); // MOSFET on, 8Angle powered
+}
+
+bool unit_8angle_power_ctrl_enabled(void)
+{
+    return unit_8angle_power_pin != UNIT_PIN_INVALID;
+}
+
+void unit_8angle_power_cycle(uint off_ms)
+{
+    if (!unit_8angle_power_ctrl_enabled()) return;
+    unit_8angle_initialized = false;
+    gpio_put(unit_8angle_power_pin, 0); // cut power
+    sleep_ms(off_ms);
+    gpio_put(unit_8angle_power_pin, 1); // restore power
+    sleep_ms(UNIT_8ANGLE_POWER_CYCLE_BOOT_MS);
+}
+
 // Initialization
 unit_8angle_status_t unit_8angle_init(i2c_inst_t *i2c, uint sda_pin, uint scl_pin, uint baudrate)
 {

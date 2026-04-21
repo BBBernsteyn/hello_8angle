@@ -27,6 +27,11 @@
 // I2C timeout in microseconds
 #define UNIT_8ANGLE_I2C_TIMEOUT_US 10000
 
+// Default power-off duration for power cycle recovery (ms)
+#define UNIT_8ANGLE_POWER_CYCLE_OFF_MS 200
+// Startup delay after power restored before I2C is ready (ms)
+#define UNIT_8ANGLE_POWER_CYCLE_BOOT_MS 500
+
 // Status codes
 typedef enum {
     UNIT_8ANGLE_OK = 0,
@@ -51,6 +56,13 @@ typedef struct Unit8angleLedParams {
 #define UNIT_8ANGLE_LED_GREEN(br) UNIT_8ANGLE_LED(0, 255, 0, (br))
 #define UNIT_8ANGLE_LED_BLUE(br) UNIT_8ANGLE_LED(0, 0, 255, (br))
 #define UNIT_8ANGLE_LED_WHITE(br) UNIT_8ANGLE_LED(255, 255, 255, (br))
+
+// Power control (optional) — requires N-channel MOSFET on 8Angle GND rail
+// Call unit_8angle_power_ctrl_init once before unit_8angle_init.
+// GPIO HIGH = MOSFET on = 8Angle powered; GPIO LOW = power cut.
+void unit_8angle_power_ctrl_init(uint gpio_pin);
+bool unit_8angle_power_ctrl_enabled(void);
+void unit_8angle_power_cycle(uint off_ms);
 
 // Initialization - must be called before using other functions
 unit_8angle_status_t unit_8angle_init(i2c_inst_t *i2c, uint sda_pin, uint scl_pin, uint baudrate);

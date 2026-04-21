@@ -4,6 +4,42 @@
 #include "unit_8angle.h"
 #include "hardware/watchdog.h"
 
+// GPIO pin driving the N-channel MOSFET gate on the 8Angle GND rail.
+// Set to the actual pin used, or remove power_ctrl_init call if not wired.
+#define POWER_CTRL_PIN 15
+
+// Consecutive I2C errors before triggering a power cycle.
+#define I2C_ERR_THRESHOLD 5
+
+static void init_8angle(void)
+{
+    unit_8angle_status_t status = unit_8angle_init(
+        i2c_default,
+        PICO_DEFAULT_I2C_SDA_PIN,
+        PICO_DEFAULT_I2C_SCL_PIN,
+        400 * 1000);
+
+    if (status != UNIT_8ANGLE_OK)
+    {
+        printf("Failed to initialize 8angle: %d\n", status);
+        if (unit_8angle_power_ctrl_enabled())
+        {
+            printf("Power cycling 8angle...\n");
+            unit_8angle_power_cycle(UNIT_8ANGLE_POWER_CYCLE_OFF_MS);
+            init_8angle();
+        }
+        else
+        {
+            watchdog_enable(1, 1);
+            while (1);
+        }
+    }
+    else
+    {
+        printf("8angle initialized: %d\n", status);
+    }
+}
+
 int main()
 {
     stdio_init_all();
@@ -17,24 +53,11 @@ int main()
     sleep_ms(1000);
     printf("Starting up!\n");
 
-    unit_8angle_status_t status = unit_8angle_init(
-        i2c_default,
-        PICO_DEFAULT_I2C_SDA_PIN,
-        PICO_DEFAULT_I2C_SCL_PIN,
-        400 * 1000);
+    // MOSFET power control: powers 8Angle on init and enables runtime recovery.
+    // Remove this call if MOSFET hardware is not wired.
+    unit_8angle_power_ctrl_init(POWER_CTRL_PIN);
 
-    if (status != UNIT_8ANGLE_OK)
-    {
-        printf("Failed to initialize 8angle: %d\n", status);
-
-        // software reset
-        watchdog_enable(1, 1);
-        while(1);
-    }
-    else
-    {
-        printf("8angle initialized: %d\n", status);
-    }
+    init_8angle();
 
     uint8_t fw_version;
     if (unit_8angle_get_firmware_version(&fw_version) == UNIT_8ANGLE_OK)
@@ -44,16 +67,40 @@ int main()
     else
     {
         printf("Failed to communicate with 8angle!\n");
-
-        // software reset
         watchdog_enable(1, 1);
         while(1);
     }
 
+    uint8_t i2c_err_count = 0;
+
     while (true)
     {
         bool switch_enabled;
-        unit_8angle_get_switch_enabled(&switch_enabled);
+        unit_8angle_status_t status = unit_8angle_get_switch_enabled(&switch_enabled);
+
+        if (status != UNIT_8ANGLE_OK)
+        {
+            printf("I2C error %d (count: %d)\n", status, i2c_err_count + 1);
+            if (++i2c_err_count >= I2C_ERR_THRESHOLD)
+            {
+                printf("8angle stalled — power cycling...\n");
+                if (unit_8angle_power_ctrl_enabled())
+                {
+                    unit_8angle_power_cycle(UNIT_8ANGLE_POWER_CYCLE_OFF_MS);
+                    init_8angle();
+                }
+                else
+                {
+                    watchdog_enable(1, 1);
+                    while (1);
+                }
+                i2c_err_count = 0;
+            }
+            sleep_ms(100);
+            continue;
+        }
+
+        i2c_err_count = 0;
 
         Unit8angleLedParams led_params;
         unit_8angle_get_analog_input_8bits(0, &led_params.red);

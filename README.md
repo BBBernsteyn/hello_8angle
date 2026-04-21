@@ -145,6 +145,63 @@ int main() {
 }
 ```
 
+## Known Issues & Recovery
+
+### I2C Stall
+
+The Unit 8Angle can enter a stalled state where it stops responding to I2C. A full power cycle — not a Pico software reset — is required to recover. The 8Angle's onboard MCU retains its stalled state through a Pico watchdog reboot because its own VCC is unaffected.
+
+### Hardware Recovery: MOSFET Power Switch
+
+Wire a logic-level N-channel MOSFET between the Pico and the 8Angle GND pin. A GPIO output controls the gate, cutting and restoring power programmatically.
+
+![MOSFET low-side switch schematic](docs/mosfet_power_recovery.svg)
+
+| Part | Value | Purpose |
+|------|-------|---------|
+| R1 | 100 Ω | Limits gate current during switching transients |
+| R2 | 10 kΩ | Pull-down — keeps MOSFET off while GPIO is uninitialized at boot |
+| MOSFET | N-ch logic-level, Vgs(th) < 2 V (e.g. 2N7002, BSS138, AO3400) | Switches 8Angle GND |
+
+**Logic**: GPIO HIGH → MOSFET ON → 8Angle powered. GPIO LOW → MOSFET OFF → power cut.
+
+**I2C lines during power cut**: VCC stays connected, so the 8Angle's pull-up resistors hold SDA/SCL HIGH (I2C idle state). No backfeed risk. After power is restored, call `unit_8angle_init` before issuing any I2C commands.
+
+### Power Control API
+
+```c
+// Call once before unit_8angle_init, passing the GPIO pin driving the MOSFET gate.
+void unit_8angle_power_ctrl_init(uint gpio_pin);
+
+// Cut power for off_ms ms, wait UNIT_8ANGLE_POWER_CYCLE_BOOT_MS for boot, then return.
+// Caller must call unit_8angle_init afterwards.
+void unit_8angle_power_cycle(uint off_ms);
+
+// Returns true if power control was configured via unit_8angle_power_ctrl_init.
+bool unit_8angle_power_ctrl_enabled(void);
+```
+
+**Defaults** (overridable via `#define` before including the header):
+
+| Macro | Default | Description |
+|-------|---------|-------------|
+| `UNIT_8ANGLE_POWER_CYCLE_OFF_MS` | 200 ms | Duration power is cut |
+| `UNIT_8ANGLE_POWER_CYCLE_BOOT_MS` | 500 ms | Post-restore delay before I2C is ready |
+
+**Usage** — see `hello_8angle.c` for a complete example. The key pattern:
+
+```c
+#define POWER_CTRL_PIN 15
+
+unit_8angle_power_ctrl_init(POWER_CTRL_PIN);
+// ... init and main loop with error counting ...
+if (err_count >= I2C_ERR_THRESHOLD) {
+    unit_8angle_power_cycle(UNIT_8ANGLE_POWER_CYCLE_OFF_MS);
+    unit_8angle_init(i2c_default, SDA_PIN, SCL_PIN, 400 * 1000);
+    err_count = 0;
+}
+```
+
 ## License
 
 MIT

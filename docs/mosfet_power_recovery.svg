@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="400" font-family="sans-serif">
+  <style>
+    .title    { font-size: 13px; font-weight: bold; }
+    .box-lbl  { font-size: 12px; font-weight: bold; }
+    .sub-lbl  { font-size: 10px; fill: #666; }
+    .pin-lbl  { font-size: 11px; }
+    .cmp-lbl  { font-size: 10px; fill: #444; }
+    .note-lbl { font-size: 10px; fill: #777; font-style: italic; }
+    .pico-box { fill: #e8f4f8; stroke: #336699; stroke-width: 2; }
+    .ang-box  { fill: #fff8e8; stroke: #996633; stroke-width: 2; }
+    .res-box  { fill: #fffde0; stroke: #555; stroke-width: 1.5; }
+    .vcc-w    { stroke: #cc0000; stroke-width: 2; fill: none; }
+    .sig-w    { stroke: #006600; stroke-width: 2; fill: none; }
+    .blk-w    { stroke: #222;    stroke-width: 2; fill: none; }
+    .gnd-bus  { stroke: #222;    stroke-width: 2.5; fill: none; }
+    .fet-line { stroke: #222;    stroke-width: 2;   fill: none; }
+    .fet-bar  { stroke: #222;    stroke-width: 4;   fill: none; }
+    .dot      { fill: #222; }
+  </style>
+
+  <!-- Title -->
+  <text x="390" y="22" text-anchor="middle" class="title">8Angle Power Recovery — N-Channel MOSFET Low-Side Switch</text>
+
+  <!-- ══════════════ PICO BOX ══════════════ -->
+  <rect x="20" y="40" width="145" height="265" class="pico-box" rx="5"/>
+  <text x="93" y="57"  text-anchor="middle" class="box-lbl" fill="#336699">Raspberry Pi Pico</text>
+
+  <!-- Pin labels (right-aligned inside box) -->
+  <text x="155" y="109" text-anchor="end" class="pin-label">3.3V ─</text>
+  <text x="155" y="139" text-anchor="end" class="pin-label">GND ─</text>
+  <text x="155" y="199" text-anchor="end" class="pin-label">GPIO_PWR ─</text>
+  <text x="155" y="244" text-anchor="end" class="pin-label">SDA ─</text>
+  <text x="155" y="274" text-anchor="end" class="pin-label">SCL ─</text>
+
+  <!-- ══════════════ UNIT 8ANGLE BOX ══════════════ -->
+  <rect x="595" y="40" width="160" height="255" class="ang-box" rx="5"/>
+  <text x="675" y="58"  text-anchor="middle" class="box-lbl" fill="#996633">Unit 8Angle</text>
+  <text x="675" y="72"  text-anchor="middle" class="sub-lbl">(Grove connector)</text>
+
+  <!-- Pin labels (left-aligned inside box) -->
+  <text x="605" y="109" class="pin-label">─ VCC</text>
+  <text x="605" y="139" class="pin-label">─ GND</text>
+  <text x="605" y="244" class="pin-label">─ SDA</text>
+  <text x="605" y="274" class="pin-label">─ SCL</text>
+
+  <!-- ══════════════ WIRES ══════════════ -->
+
+  <!-- 3.3V (red): Pico 3.3V → 8Angle VCC -->
+  <line x1="165" y1="105" x2="595" y2="105" class="vcc-w"/>
+
+  <!-- SDA (green): Pico SDA → 8Angle SDA -->
+  <line x1="165" y1="240" x2="595" y2="240" class="sig-w"/>
+
+  <!-- SCL (green): Pico SCL → 8Angle SCL -->
+  <line x1="165" y1="270" x2="595" y2="270" class="sig-w"/>
+
+  <!-- GND bus: Pico GND down then right to MOSFET source -->
+  <polyline points="165,135 165,355 445,355" class="gnd-bus"/>
+  <!-- GND label -->
+  <text x="305" y="372" text-anchor="middle" class="pin-label" fill="#333">GND</text>
+
+  <!-- GPIO_PWR → R1 -->
+  <line x1="165" y1="195" x2="215" y2="195" class="blk-w"/>
+
+  <!-- R1 out → gate node -->
+  <line x1="285" y1="195" x2="355" y2="195" class="blk-w"/>
+  <line x1="355" y1="195" x2="355" y2="210" class="blk-w"/>
+
+  <!-- Gate node dot -->
+  <circle cx="355" cy="210" r="4" class="dot"/>
+
+  <!-- Gate wire: gate node → MOSFET gate pin -->
+  <line x1="355" y1="210" x2="398" y2="210" class="blk-w"/>
+
+  <!-- R2: gate node down to GND bus -->
+  <line x1="355" y1="210" x2="355" y2="245" class="blk-w"/>
+  <line x1="355" y1="305" x2="355" y2="355" class="blk-w"/>
+  <!-- Junction on GND bus -->
+  <circle cx="355" cy="355" r="4" class="dot"/>
+
+  <!-- MOSFET source → GND bus -->
+  <line x1="445" y1="250" x2="445" y2="355" class="blk-w"/>
+  <circle cx="445" cy="355" r="4" class="dot"/>
+
+  <!-- MOSFET drain → 8Angle GND pin -->
+  <line x1="445" y1="155" x2="445" y2="135" class="blk-w"/>
+  <line x1="445" y1="135" x2="595" y2="135" class="blk-w"/>
+
+  <!-- ══════════════ R1 BOX (100Ω, horizontal) ══════════════ -->
+  <rect x="215" y="186" width="70" height="18" class="res-box" rx="2"/>
+  <text x="250" y="182" text-anchor="middle" class="cmp-lbl">R1  100 Ω</text>
+
+  <!-- ══════════════ R2 BOX (10kΩ, vertical) ══════════════ -->
+  <rect x="347" y="245" width="16" height="60" class="res-box" rx="2"/>
+  <text x="370" y="263" class="cmp-lbl">R2</text>
+  <text x="370" y="275" class="cmp-lbl">10 kΩ</text>
+
+  <!-- ══════════════ N-CHANNEL MOSFET SYMBOL ══════════════ -->
+  <!--
+      Layout:
+        Gate  (G): x=398, y=210  (horizontal stub from left)
+        Drain (D): x=445, y=155  (terminal, top)
+        Source(S): x=445, y=250  (terminal, bottom)
+
+      Insulation bar at x=402 (vertical, thick)
+      Body line at x=420 (vertical, dashed channel, solid stubs)
+      Horizontal bridge from bar to body at y=180 (drain side) and y=240 (source side)
+  -->
+
+  <!-- Gate stub: x=398→400 already connected, insulation bar start at x=402 -->
+  <line x1="398" y1="210" x2="402" y2="210" class="blk-w"/>
+
+  <!-- Insulation bar (gate oxide) -->
+  <line x1="402" y1="172" x2="402" y2="248" class="fet-bar"/>
+
+  <!-- Drain body stub -->
+  <line x1="420" y1="155" x2="420" y2="185" class="fet-line"/>
+  <!-- Horizontal bridge: insulation bar to drain stub -->
+  <line x1="402" y1="180" x2="420" y2="180" class="fet-line"/>
+
+  <!-- Channel (dashed — enhancement mode) -->
+  <line x1="420" y1="185" x2="420" y2="240" stroke="#222" stroke-width="1.5" stroke-dasharray="5,3"/>
+
+  <!-- Horizontal bridge: insulation bar to source stub -->
+  <line x1="402" y1="240" x2="420" y2="240" class="fet-line"/>
+  <!-- Source body stub -->
+  <line x1="420" y1="240" x2="420" y2="250" class="fet-line"/>
+
+  <!-- External drain wire (body to terminal) -->
+  <line x1="420" y1="155" x2="445" y2="155" class="fet-line"/>
+
+  <!-- External source wire (body to terminal) -->
+  <line x1="420" y1="250" x2="445" y2="250" class="fet-line"/>
+
+  <!-- N-channel arrow on source horizontal (pointing toward body, i.e. left) -->
+  <polygon points="420,240 432,235 432,245" fill="#222"/>
+
+  <!-- Terminal labels -->
+  <text x="450" y="158" class="cmp-lbl">D</text>
+  <text x="450" y="253" class="cmp-lbl">S</text>
+  <text x="383" y="207" class="cmp-lbl">G</text>
+
+  <!-- MOSFET part numbers -->
+  <text x="465" y="196" class="cmp-lbl">e.g. 2N7002</text>
+  <text x="465" y="208" class="cmp-lbl">BSS138</text>
+  <text x="465" y="220" class="cmp-lbl">AO3400</text>
+  <text x="465" y="234" class="note-lbl">(Vgs(th) &lt; 2 V)</text>
+
+  <!-- ══════════════ LEGEND ══════════════ -->
+  <line x1="25"  y1="385" x2="50"  y2="385" class="vcc-w"/>
+  <text x="55"  y="389" class="cmp-lbl">3.3V / VCC</text>
+  <line x1="135" y1="385" x2="160" y2="385" class="sig-w"/>
+  <text x="165" y="389" class="cmp-lbl">I2C (SDA / SCL)</text>
+  <line x1="265" y1="385" x2="290" y2="385" class="blk-w"/>
+  <text x="295" y="389" class="cmp-lbl">signal / GND</text>
+</svg>
